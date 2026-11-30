@@ -166,7 +166,8 @@ class MainActivity : AppCompatActivity() {
             i.removeExtra(EXTRA_AUTO_START)
             // Only honoured when it came through our own non-exported alias, and only for a Pro user with a car set up.
             val trusted = i.component?.className == AUTO_START_ALIAS &&
-                com.jeremy.dashcam.data.ProStore.current.isPro && !com.jeremy.dashcam.data.SettingsStore.current.carBtAddress.isNullOrEmpty()
+                com.jeremy.dashcam.data.ProStore.current.isPro &&
+                (!com.jeremy.dashcam.data.SettingsStore.current.carBtAddress.isNullOrEmpty() || com.jeremy.dashcam.data.SettingsStore.current.bootAutoStart)
             if (trusted && androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
                 com.jeremy.dashcam.core.DashcamController.startDrive(this)
                 window.decorView.postDelayed({ moveTaskToBack(true) }, 1500)

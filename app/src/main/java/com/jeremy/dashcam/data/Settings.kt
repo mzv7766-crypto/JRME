@@ -62,6 +62,8 @@ data class AppSettings(
     val sosMinG: Float = 3.5f,
     val proDual: Boolean = false,
     val proAi: Boolean = true,
+    /** PRO "dashcam mode": launch Jeremy and start recording automatically when the device powers on. */
+    val bootAutoStart: Boolean = false,
     /** PRO: run the camera AI AFTER the drive (while charging) instead of live, to keep the phone cool.
      *  On by default; turn off to detect live during the drive. */
     val postDriveAiScan: Boolean = true,
@@ -139,6 +141,7 @@ object SettingsStore {
             sosMinG = getFloat("sosG", 3.5f),
             proDual = getBoolean("proDual", false),
             proAi = getBoolean("proAi", true),
+            bootAutoStart = getBoolean("bootStart", false),
             postDriveAiScan = getBoolean("postAi", true),
             driveMode = enumOr(getString("driveMode", null), DriveMode.OFF),
             driveCellular = getBoolean("driveCell", false),
@@ -193,6 +196,7 @@ object SettingsStore {
             .putFloat("sosG", s.sosMinG)
             .putBoolean("proDual", s.proDual)
             .putBoolean("proAi", s.proAi)
+            .putBoolean("bootStart", s.bootAutoStart)
             .putBoolean("postAi", s.postDriveAiScan)
             .putString("driveMode", s.driveMode.name)
             .putBoolean("driveCell", s.driveCellular)

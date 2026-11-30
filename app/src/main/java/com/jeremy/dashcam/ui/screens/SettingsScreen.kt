@@ -505,6 +505,9 @@ private fun ProFeaturesSection(isPro: Boolean, signedIn: Boolean, onOpenPro: () 
             else if (android.os.Build.VERSION.SDK_INT >= 31 && !has(android.Manifest.permission.BLUETOOTH_CONNECT)) btPerm.launch(android.Manifest.permission.BLUETOOTH_CONNECT)
             else pickCar = true
         }
+        ProRow("מצב מצלמת דרך", "האפליקציה עולה ומתחילה לצלם לבד בכל הדלקת המכשיר", isPro, st.bootAutoStart, onOpenPro) { v ->
+            SettingsStore.update { it.copy(bootAutoStart = v) }
+        }
         ProRow("קריאת לוחיות רישוי", "מזהה מספרי רכב בסרטוני אירועים", isPro, st.proPlates, onOpenPro) { v ->
             SettingsStore.update { it.copy(proPlates = v) }
         }
