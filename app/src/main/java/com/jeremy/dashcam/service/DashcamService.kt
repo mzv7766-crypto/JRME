@@ -552,11 +552,47 @@ class DashcamService : LifecycleService() {
         val p = provider ?: return
         val s = settings
         p.unbindAll()
-        val selector = CameraSelector.Builder().requireLensFacing(state.value.lensFacing).build()
-        if (!runCatching { p.hasCamera(selector) }.getOrDefault(false)) {
-            state.update { it.copy(lensFacing = CameraSelector.LENS_FACING_BACK) }
+
+        // --- Camera diagnostics + fallback -------------------------------------------------
+        // Phones expose a normal back/front camera. Some dedicated "Android dashcam" head units
+        // expose their camera with a non-standard facing (or as an external/USB camera), so a
+        // plain requireLensFacing(BACK) finds nothing and every bind fails → black screen.
+        // Log exactly what the device shows, then bind through BACK → FRONT → any-available.
+        val infos = runCatching { p.availableCameraInfos }.getOrDefault(emptyList())
+        val facingNames = infos.joinToString(",") { info ->
+            when (runCatching { info.lensFacing }.getOrNull()) {
+                CameraSelector.LENS_FACING_BACK -> "back"
+                CameraSelector.LENS_FACING_FRONT -> "front"
+                CameraSelector.LENS_FACING_EXTERNAL -> "external"
+                else -> "other"
+            }
         }
-        val lensSelector = CameraSelector.Builder().requireLensFacing(state.value.lensFacing).build()
+        logEvent("🔎 מצלמות שהמכשיר חושף: ${infos.size} [${facingNames.ifEmpty { "ללא" }}]")
+
+        fun hasFacing(f: Int) = runCatching {
+            p.hasCamera(CameraSelector.Builder().requireLensFacing(f).build())
+        }.getOrDefault(false)
+
+        val requestedFacing = state.value.lensFacing
+        val chosenFacing: Int? = when {
+            hasFacing(requestedFacing) -> requestedFacing
+            hasFacing(CameraSelector.LENS_FACING_BACK) -> CameraSelector.LENS_FACING_BACK
+            hasFacing(CameraSelector.LENS_FACING_FRONT) -> CameraSelector.LENS_FACING_FRONT
+            else -> null
+        }
+        if (chosenFacing != null && chosenFacing != state.value.lensFacing) {
+            state.update { it.copy(lensFacing = chosenFacing) }
+        }
+        val lensSelector: CameraSelector = if (chosenFacing != null) {
+            CameraSelector.Builder().requireLensFacing(chosenFacing).build()
+        } else {
+            // No standard back/front camera — bind the FIRST camera the device exposes, whatever
+            // its facing. On an odd device this may be the only way to get a picture at all.
+            logEvent("⚠️ אין מצלמה אחורית/קדמית סטנדרטית — מנסה מצלמה כלשהי שהמכשיר חושף")
+            CameraSelector.Builder()
+                .addCameraFilter { list -> if (list.isEmpty()) list else list.subList(0, 1) }
+                .build()
+        }
 
         val quality = when (effResolution(s)) { Resolution.HD -> Quality.HD; Resolution.FHD -> Quality.FHD; Resolution.UHD -> Quality.UHD }
         val qualitySelector = QualitySelector.from(quality, FallbackStrategy.lowerQualityOrHigherThan(Quality.SD))
