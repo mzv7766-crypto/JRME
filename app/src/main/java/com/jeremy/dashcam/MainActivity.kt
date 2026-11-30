@@ -69,6 +69,7 @@ class MainActivity : AppCompatActivity() {
         const val EXTRA_EVENT_ID = "event_id"
         const val EXTRA_AUTO_START = "auto_start"
         const val AUTO_START_ALIAS = "com.jeremy.dashcam.AutoStart"
+        private const val DIM_DELAY_MS = 8_000L
     }
 
     private val pendingNav = MutableStateFlow<Pair<String?, String?>?>(null)
@@ -118,6 +119,45 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleIntent(intent)
+    }
+
+    // --- Auto-dim: while driving, fade the screen to minimum after a few seconds with no touch, to cut
+    // heat/battery. Any touch restores full brightness; buttons still work (we never consume the touch). ---
+    private var lastTouchMs = android.os.SystemClock.elapsedRealtime()
+    private val dimHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val dimTick = object : Runnable {
+        override fun run() {
+            val driving = com.jeremy.dashcam.core.DashcamController.state.value.driveActive
+            val idleMs = android.os.SystemClock.elapsedRealtime() - lastTouchMs
+            val dim = SettingsStore.current.autoDim && driving && idleMs > DIM_DELAY_MS
+            setBrightness(if (dim) 0.02f else android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE)
+            dimHandler.postDelayed(this, 1000)
+        }
+    }
+
+    private fun setBrightness(v: Float) {
+        val lp = window.attributes
+        if (lp.screenBrightness != v) { lp.screenBrightness = v; window.attributes = lp }
+    }
+
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
+            lastTouchMs = android.os.SystemClock.elapsedRealtime()
+            setBrightness(android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE)
+        }
+        return super.dispatchTouchEvent(ev)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        lastTouchMs = android.os.SystemClock.elapsedRealtime()
+        dimHandler.removeCallbacks(dimTick); dimHandler.post(dimTick)
+    }
+
+    override fun onPause() {
+        dimHandler.removeCallbacks(dimTick)
+        setBrightness(android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE)
+        super.onPause()
     }
 
     private fun handleIntent(i: Intent?) {

@@ -222,10 +222,11 @@ fun SettingsScreen(onOpenPro: () -> Unit = {}) {
                 Nav(stringResource(R.string.direction), stringResource(s.layoutDir.labelRes)) {
                     choice = Choice(ctx.getString(R.string.direction), LayoutDir.entries, { ctx.getString(it.labelRes) }, s.layoutDir) { v -> SettingsStore.update { it.copy(layoutDir = v) } }
                 }
-                Toggle("השאר מסך דלוק בזמן נסיעה", s.keepScreenOn, last = true) { v -> SettingsStore.update { it.copy(keepScreenOn = v) } }
+                Toggle("השאר מסך דלוק בזמן נסיעה", s.keepScreenOn) { v -> SettingsStore.update { it.copy(keepScreenOn = v) } }
+                Toggle("עמעום מסך אוטומטי בנסיעה", s.autoDim, last = true) { v -> SettingsStore.update { it.copy(autoDim = v) } }
             }
             Text(
-                "סיבוב הצילום: \"עוקב\" מצלם לכיוון שהטלפון מופנה אליו בכל רגע (כמו מצלמה רגילה). \"נעול\" קובע את הכיוון בתחילת הנסיעה ושומר עליו עד הסוף. \"השאר מסך דלוק\" מונע מהמסך להיכבות כל עוד הנסיעה פעילה (מתאים לפלאפון על השמשה).",
+                "סיבוב הצילום: \"עוקב\" מצלם לכיוון שהטלפון מופנה אליו בכל רגע (כמו מצלמה רגילה). \"נעול\" קובע את הכיוון בתחילת הנסיעה ושומר עליו עד הסוף. \"השאר מסך דלוק\" מונע מהמסך להיכבות כל עוד הנסיעה פעילה (מתאים לפלאפון על השמשה). \"עמעום אוטומטי\" מוריד את בהירות המסך למינימום אחרי כמה שניות בלי מגע בזמן נסיעה (חוסך חום וסוללה); נגיעה בכל מקום מחזירה בהירות, והכפתורים עובדים גם כשעמום.",
                 color = J.TextDim, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             )
 

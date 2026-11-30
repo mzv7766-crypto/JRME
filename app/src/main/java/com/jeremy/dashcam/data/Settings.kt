@@ -44,6 +44,9 @@ data class AppSettings(
     val autoStopSeconds: Int = 20,
     /** Keep the screen on while a drive is active (phone mounted on the windshield). */
     val keepScreenOn: Boolean = false,
+    /** Dim the screen to minimum after a few seconds without touch while driving (saves heat/battery);
+     *  any touch restores full brightness. Buttons still work while dimmed. */
+    val autoDim: Boolean = true,
     /** Battery saver: caps resolution/fps and slows the on-device detectors to run cooler. On by
      *  default because the phone-on-the-windshield use runs hot; users can turn it off for max quality. */
     val batterySaver: Boolean = true,
@@ -123,6 +126,7 @@ object SettingsStore {
             autoStop = getBoolean("autoStop", true),
             autoStopSeconds = getInt("autoStopSec", 20),
             keepScreenOn = getBoolean("keepScreen", false),
+            autoDim = getBoolean("autoDim", true),
             batterySaver = getBoolean("batSaver", true),
             proSpeedLocation = getBoolean("proLoc", true),
             carBtAddress = getString("carBt", null),
@@ -176,6 +180,7 @@ object SettingsStore {
             .putBoolean("autoStop", s.autoStop)
             .putInt("autoStopSec", s.autoStopSeconds)
             .putBoolean("keepScreen", s.keepScreenOn)
+            .putBoolean("autoDim", s.autoDim)
             .putBoolean("batSaver", s.batterySaver)
             .putBoolean("proLoc", s.proSpeedLocation)
             .putString("carBt", s.carBtAddress)
